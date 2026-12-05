@@ -15,8 +15,8 @@ setup(
     zip_safe=True,
     maintainer='aisd',
     maintainer_email='93853037+oluwadara03@users.noreply.github.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Speaks words out loud, returning to the user text to speech audio.',
+    license='No license',
     extras_require={
         'test': [
             'pytest',
@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'speak = aisd_speaking.speak:main',
         ],
     },
 )
