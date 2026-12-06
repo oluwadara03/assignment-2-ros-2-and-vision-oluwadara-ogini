@@ -21,6 +21,7 @@ FORMAT = pyaudio.paInt16
 
 class RecordingPublisher(Node):
     def __init__(self):
+        # Initialize the ROS 2 node as 'recording_publisher'
         super().__init__('recording_publisher')
         # Publisher that sends recordings on the 'recording' topic
         self.publisher_ = self.create_publisher(String, 'recording', 10)
