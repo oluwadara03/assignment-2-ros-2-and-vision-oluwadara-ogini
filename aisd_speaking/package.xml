@@ -3,9 +3,9 @@
 <package format="3">
   <name>aisd_speaking</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Speaks words out loud using text to speech</description>
   <maintainer email="93853037+oluwadara03@users.noreply.github.com">aisd</maintainer>
-  <license>TODO: License declaration</license>
+  <license>No license.</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
