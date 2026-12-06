@@ -22,11 +22,15 @@ FORMAT = pyaudio.paInt16
 class RecordingPublisher(Node):
     def __init__(self):
         super().__init__('recording_publisher')
+        # Publisher that sends recordings on the 'recording' topic
         self.publisher_ = self.create_publisher(String, 'recording', 10)
+        # Initially stop listening for audio input
         self.listening = False
+        # Call listen() every second
         self.create_timer(1,self.listen) # check once per second
 
     def listen(self):
+        # Do nothing if the loop is running
         if self.listening:
             return
         else:
@@ -34,20 +38,27 @@ class RecordingPublisher(Node):
         ##################################
         # TODO (not required for Assignment 3) Change the audio_path to a parameter
         ##################################
+        # Location of where the .wav files are saved
         audio_path = get_package_share_directory('aisd_hearing')
         audio_path =  audio_path + "/recordings"
+        # Default microphone
         device = find_device(sys.argv)
         rate = 16000
         while 1:
+            # Use the current ROS time as a unique file name
             current_time = str(self.get_clock().now().nanoseconds)
+            # Full path of recording
             audio_file = "{}/{}.wav".format(audio_path, current_time)
 
             try:
+                # Record until talking stops, then save to the file
                 record_to_file(audio_file, rate=rate, device=device)
             except:
+                # Error message if recording fails
                 print("Error recording audio. Check your audio device index.")
                 sys.exit(1)
         
+            # Publish recording path for words_publisher
             msg = String()
             msg.data = audio_file
             self.publisher_.publish(msg)
@@ -204,9 +215,13 @@ def find_device(args):
 
     return device
         
+# Main function
 def main(args=None):
+    # Initialize ROS 2 communications
     rclpy.init(args=args)
+    # Create instance of a RecordingPublisher node
     recording_publisher = RecordingPublisher()
+    # Keep the node running and listening for incoming service requests until interrupted
     rclpy.spin(recording_publisher)
     recording_publisher.destroy_node()
     rclpy.shutdown()
