@@ -30,7 +30,7 @@ class SpeakService(Node):
             response.response = "OK"
             return response
 
-# 
+# Main function
 def main(args=None):
     # Initialize ROS 2 communications
     rclpy.init(args=args)
