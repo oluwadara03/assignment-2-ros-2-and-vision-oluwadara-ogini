@@ -42,6 +42,7 @@ class RecordingPublisher(Node):
         # Location of where the .wav files are saved
         audio_path = get_package_share_directory('aisd_hearing')
         audio_path =  audio_path + "/recordings"
+        os.makedirs(audio_path, exist_ok=True)
         # Default microphone
         device = find_device(sys.argv)
         rate = 16000
