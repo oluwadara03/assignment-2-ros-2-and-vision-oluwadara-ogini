@@ -11,7 +11,6 @@ class SpeakClient(Node):
         self.cli = self.create_client(Speak, 'speak')
         while not self.cli.wait_for_service(timeout_sec=1.0):
             self.get_logger().info('service not available, waiting again...')
-        self.req = Speak.Request()
         self.subscription = self.create_subscription(
             String,
             'words',
@@ -20,15 +19,20 @@ class SpeakClient(Node):
         self.subscription  # prevent unused variable warning
 
     def listener_callback(self, msg):
-        self.get_logger().info('I heard tgk: "%s"' % msg.data)
-        response = self.send_request('I heard: "%s"' % msg.data)
-        self.get_logger().info('I got tgk: "%s"' % response)
+        text = msg.data.strip()
+        if not text or text.lower().startswith('i heard'):
+            return
+        self.get_logger().info('I heard tgk: "%s"' % text)
+        req = Speak.Request()
+        req.words = 'I heard: "%s"' % text
+        future = self.cli.call_async(req)
+        future.add_done_callback(self.response_callback)
 
-    def send_request(self, text):
-        self.req.words = text
-        self.future = self.cli.call_async(self.req)
-        rclpy.spin_until_future_complete(self, self.future)
-        return self.future.result()
+    def response_callback(self, future):
+        try:
+            self.get_logger().info('I got tgk: "%s"' % future.result().response)
+        except Exception as e:
+            self.get_logger().error('speak service call failed: %s' % e)
 
 def main(args=None):
 
