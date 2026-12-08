@@ -15,8 +15,8 @@ setup(
     zip_safe=True,
     maintainer='aisd',
     maintainer_email='93853037+oluwadara03@users.noreply.github.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Hearing nodes, to record audio and turn it into words',
+    license='No license.',
     extras_require={
         'test': [
             'pytest',
