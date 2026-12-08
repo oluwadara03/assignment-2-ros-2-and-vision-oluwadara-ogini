@@ -42,9 +42,11 @@ class RecordingPublisher(Node):
         # Location of where the .wav files are saved
         audio_path = get_package_share_directory('aisd_hearing')
         audio_path =  audio_path + "/recordings"
+        # Create the recordings folder if it does not exist yet
         os.makedirs(audio_path, exist_ok=True)
-        # Default microphone
+        # Default microphone, or the device index given on the command line
         device = find_device(sys.argv)
+        # 16000 Hz is the sample rate Whisper works with
         rate = 16000
         while 1:
             # Use the current ROS time as a unique file name
@@ -65,26 +67,33 @@ class RecordingPublisher(Node):
             msg.data = audio_file
             self.publisher_.publish(msg)
 
+# True if the loudest sample in this chunk is below THRESHOLD, meaning the chunk is silence
 def is_silent(snd_data):
     "Returns 'True' if below the 'silent' threshold"
     return max(snd_data) < THRESHOLD
 
+# Scale the whole recording so its loudest sample reaches MAXIMUM, making the volume consistent
 def normalize(snd_data):
     "Average the volume out"
     MAXIMUM = 16384
+    # Factor that brings the loudest sample up (or down) to MAXIMUM
     times = float(MAXIMUM)/max(abs(i) for i in snd_data)
 
+    # New array holding every sample multiplied by that factor
     r = array('h')
     for i in snd_data:
         r.append(int(i*times))
     return r
 
+# Remove the quiet parts at the start and end of the recording
 def trim(snd_data):
     "Trim the blank spots at the start and end"
     def _trim(snd_data):
+        # Becomes True at the first sample louder than THRESHOLD
         snd_started = False
         r = array('h')
 
+        # Skip samples until sound starts, then keep everything after that point
         for i in snd_data:
             if not snd_started and abs(i)>THRESHOLD:
                 snd_started = True
@@ -97,12 +106,13 @@ def trim(snd_data):
     # Trim to the left
     snd_data = _trim(snd_data)
 
-    # Trim to the right
+    # Trim to the right (reverse the data, trim the new start, then reverse back)
     snd_data.reverse()
     snd_data = _trim(snd_data)
     snd_data.reverse()
     return snd_data
 
+# Add 'seconds' of silence (zeros) to both ends so playback is not cut off
 def add_silence(snd_data, seconds, rate):
     "Add silence to the start and end of 'snd_data' of length 'seconds' (float)"
     r = array('h', [0 for i in range(int(seconds*rate))])
@@ -110,6 +120,7 @@ def add_silence(snd_data, seconds, rate):
     r.extend([0 for i in range(int(seconds*rate))])
     return r
 
+# Record from the microphone until the speaker stops talking; return the sample width and the samples
 def record(rate, device):
     """
     Record a word or words from the microphone and
@@ -120,52 +131,65 @@ def record(rate, device):
     blank sound to make sure VLC et al can play
     it without getting chopped off.
     """
+    # Open the microphone as a mono, 16-bit input stream
     p = pyaudio.PyAudio()
     stream = p.open(format=FORMAT, channels=1, rate=rate,
         input=True, output=True, frames_per_buffer=CHUNK_SIZE,
         input_device_index=device)
 
+    # num_silent counts silent chunks after speech starts; snd_started is True once speech begins
     num_silent = 0
     snd_started = False
 
+    # Array that collects all the audio samples
     r = array('h')
 
     while 1:
-        # little endian, signed short
+        # Read one chunk of audio (CHUNK_SIZE samples); little endian, signed short
         snd_data = array('h', stream.read(CHUNK_SIZE, exception_on_overflow=False))
         if byteorder == 'big':
             snd_data.byteswap()
+        # Add this chunk to the recording
         r.extend(snd_data)
 
+        # Check whether this chunk is silent
         silent = is_silent(snd_data)
 
+        # After speech has started, count silent chunks; the first loud chunk marks the start of speech
         if silent and snd_started:
             num_silent += 1
         elif not silent and not snd_started:
             snd_started = True
 
+        # Stop once more than 30 silent chunks have been counted since speech started
         if snd_started and num_silent > 30:
             break
 
+    # Close the microphone stream and release PortAudio
     sample_width = p.get_sample_size(FORMAT)
     stream.stop_stream()
     stream.close()
     p.terminate()
 
+    # Clean up: even out the volume, trim the silence, and pad with half a second of silence
     r = normalize(r)
     r = trim(r)
     r = add_silence(r, 0.5, rate)
     return sample_width, r
 
+# Record from the microphone and save a mono, 16-bit, 16 kHz .wav file
 def record_to_file(path, rate, device):
     "Records from the microphone and outputs the resulting data to 'path'"
+    # Record the audio
     sample_width, data = record(rate, device)
 
+    # Convert to 16 kHz if needed; otherwise pack the samples into raw bytes
     if rate != 16000:
         data_16GHz = audioop.ratecv(data, sample_width, 1, rate, 16000, None)[0]
     else:
         data_16GHz = pack('<' + ('h'*len(data)), *data)
         
+    # Write the .wav file: 1 channel, the sample width, 16000 Hz, then the audio data
     wf = wave.open(path, 'wb')
     wf.setnchannels(1)
     wf.setsampwidth(sample_width)
@@ -230,4 +254,3 @@ def main(args=None):
 
 if __name__ == "__main__":
     main()
-
