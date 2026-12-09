@@ -15,7 +15,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 # Audio configuration - minimum audio amplitude to trigger recording
-THRESHOLD = 50
+THRESHOLD = 300
 CHUNK_SIZE = 1024
 FORMAT = pyaudio.paInt16
 
@@ -67,10 +67,10 @@ class RecordingPublisher(Node):
             msg.data = audio_file
             self.publisher_.publish(msg)
 
-# True if the loudest sample in this chunk is below THRESHOLD, meaning the chunk is silence
+# True if the chunk's average volume is below THRESHOLD, meaning the chunk is silence
 def is_silent(snd_data):
-    "Returns True if the sound is below the silent threshold"
-    return max(abs(i) for i in snd_data) < THRESHOLD
+    volume = audioop.rms(snd_data, 2)
+    return volume < THRESHOLD
 
 # Adjust the overall volume so the loudest part reaches MAXIMUM
 def normalize(snd_data):
