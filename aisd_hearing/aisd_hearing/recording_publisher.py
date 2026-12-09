@@ -166,8 +166,9 @@ def record(rate, device):
         if silent and snd_started:
             num_silent += 1
         elif not silent:
-                if not snd_started:
-                    print("RECORDING STARTED")
+            if not snd_started:
+                print("SPEECH DETECTED - RECORDING STARTED")
+        
             snd_started = True
             num_silent = 0
 
