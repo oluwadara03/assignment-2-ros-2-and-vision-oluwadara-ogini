@@ -161,6 +161,8 @@ def record(rate, device):
 
         # Check whether this chunk is silent
         silent = is_silent(snd_data)
+        volume = max(abs(i) for i in snd_data)
+        print("MICROPHONE VOLUME:", volume)
 
         # After speech has started, count silent chunks; the first loud chunk marks the start of speech
         if silent and snd_started:
