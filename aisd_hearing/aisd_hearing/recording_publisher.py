@@ -166,11 +166,14 @@ def record(rate, device):
         if silent and snd_started:
             num_silent += 1
         elif not silent:
+                if not snd_started:
+                    print("RECORDING STARTED")
             snd_started = True
             num_silent = 0
 
         # Stop once more than 30 silent chunks have been counted since speech started
         if snd_started and num_silent > 30:
+            print("RECORDING STOPPED")
             break
 
     # Close the microphone stream and release PortAudio
