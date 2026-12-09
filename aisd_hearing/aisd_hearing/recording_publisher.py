@@ -72,17 +72,24 @@ def is_silent(snd_data):
     "Returns True if the sound is below the silent threshold"
     return max(abs(i) for i in snd_data) < THRESHOLD
 
-# Scale the whole recording so its loudest sample reaches MAXIMUM, making the volume consistent
+# Adjust the overall volume so the loudest part reaches MAXIMUM
 def normalize(snd_data):
-    "Average the volume out"
     MAXIMUM = 16384
-    # Factor that brings the loudest sample up (or down) to MAXIMUM
-    times = float(MAXIMUM)/max(abs(i) for i in snd_data)
 
-    # New array holding every sample multiplied by that factor
+    if len(snd_data) == 0:
+        return snd_data
+
+    peak = max(abs(i) for i in snd_data)
+
+    if peak == 0:
+        return snd_data
+
+    times = float(MAXIMUM) / peak
+
     r = array('h')
     for i in snd_data:
-        r.append(int(i*times))
+        r.append(max(-32768, min(32767, int(i * times))))
+
     return r
 
 # Remove the quiet parts at the start and end of the recording
