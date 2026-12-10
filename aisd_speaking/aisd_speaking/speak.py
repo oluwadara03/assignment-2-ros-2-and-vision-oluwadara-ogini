@@ -1,9 +1,9 @@
 import io
 from gtts import gTTS
 from pydub import AudioSegment
-from pydub.playback import play
 from aisd_msgs.srv import Speak
 
+import subprocess
 import rclpy
 from rclpy.node import Node
 
@@ -26,7 +26,8 @@ class SpeakService(Node):
             # Load the MP3 audio data
             song = AudioSegment.from_file(f, format="mp3")
             # Playing the audio segment through the computer speakers, and return the response
-            play(song)
+            song.export("/tmp/tts_output.wav", format="wav")
+            subprocess.run(["aplay", "-q", "/tmp/tts_output.wav"], check=True)
             response.response = "OK"
             return response
 
